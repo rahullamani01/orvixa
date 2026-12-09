@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" role="img" aria-label="Orvixa">
+  <circle cx="24" cy="24" r="11" stroke="#1F1D1B" stroke-width="6"/>
+  <ellipse cx="24" cy="24" rx="21" ry="7" transform="rotate(-22 24 24)"
+    stroke="#8B3A55" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 4.6"/>
+</svg>
