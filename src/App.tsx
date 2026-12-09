@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
 import { motion, useReducedMotion } from 'motion/react'
 import Lab from './Lab'
 import TechText from './TechText'
-import Exhibition from './labs/Exhibition'
+import Capabilities from './capabilities/Capabilities'
 
-const nav = [['Work','/work'],['Labs','/labs'],['Studio','/studio'],['Contact','/contact']]
+const nav = [['Work','/work'],['Capabilities','/#capabilities'],['Studio','/studio'],['Contact','/contact']]
 function Brand({navbar=false}: {navbar?:boolean}) { return <Link className={navbar?'brand brand-nav':'brand'} to="/" aria-label="ORVIXA home"><img src={`${import.meta.env.BASE_URL}${navbar?'assets/logo-mark.svg':'mark.svg'}`} alt=""/>{navbar?'orvixa':'ORVIXA'}<span>.</span></Link> }
 function StartLink({kind}: {kind?:string}) {return <Link className="pill" to={kind?`/start?kind=${kind}`:'/start#project-form'}>Start a project <span>↗</span></Link>}
 function Header() {
@@ -42,36 +42,17 @@ function IndexLabel({n,children}:{n:string;children:React.ReactNode}) {
 function Hero() {
   const reduced=useReducedMotion()
   return <section className="hero wrap">
-    <div className="hero-top label"><span><i/> Independent digital studio / Est. 2026</span><span>Design / Development / Digital labs</span></div>
+    <div className="hero-top label"><span><i/> Independent digital studio / Est. 2026</span><span>Design / Development / Interaction</span></div>
     <div className="composition"><h1>{['BUILT TO','BE SEEN.'].map((line,i)=><motion.span key={line} className="hero-tech" initial={reduced?false:{y:24}} animate={{y:0}} transition={{duration:.75,delay:i*.08,ease:[.22,1,.36,1]}}><span className="hero-ghost" aria-hidden="true">{line}</span><TechText text={line} fontFamily="Instrument Sans Variable" fontWeight={585} fontSize={200} letterSpacing={-0.078} align="left" accentColor="#8e4053" specks={8} labels reveal="letter" dashLength={4} dashGap={2} strokeWidth={1.5} speed={0.8} intro="none" draggable sweep={false} clickKick/></motion.span>)}</h1><Lab globe hero/></div>
     <div className="hero-foot"><p>We design and engineer digital spaces for people who build, create and think differently.</p><div><StartLink/><a className="text-link" href="#work-home" onClick={e=>{e.preventDefault();document.getElementById('work-home')?.focus()}}>Explore our work ↓</a></div></div>
   </section>
 }
 function Work() {
   return <section id="work-home" tabIndex={-1} className="section wrap"><IndexLabel n="01">Work index</IndexLabel><h2>Work, <em>not promises.</em></h2>
-    <div className="entry"><span className="label">Publication note</span><p>No client studies are published here yet. For a working example of how we build, step inside the lab.</p><Link className="text-link" to="/labs">Enter Labs ↗</Link></div></section>
-}
-function Services() {
-  return <section className="section wrap"><IndexLabel n="02">Services</IndexLabel><h2>Two ways to build.</h2>
-    <div className="service-grid">{[
-      ['01 / Studio','Websites for businesses','A site organised around what people come to do: understand your services, browse a catalogue or make an enquiry. Includes responsive design, development and handover.','business'],
-      ['02 / Labs','Living portfolios','A personal site built around your projects. Pair case studies with working notes, diagrams or a browser experiment that lets someone try the idea.','portfolio'],
-    ].map(([id,title,body,kind])=><article key={id}><span className="label violet">{id}</span><h3>{title}</h3><p>{body}</p><StartLink kind={kind}/></article>)}</div></section>
-}
-function Labs() {
-  const home=useLocation().pathname==='/'
-  const [params]=useSearchParams()
-  const [globe,setGlobe]=useState(params.get('study')!=='loom')
-  return <section className="section wrap lab-section"><div><IndexLabel n="03">Digital labs</IndexLabel>
-    <h2>{globe?<>The dotted <em>globe.</em></>:<>The pixel <em>loom.</em></>}</h2>
-    <p>{globe?'A quiet earth drawn in points of ink, with signal routes turning around it. Tilt it to follow the orbit.':'Three strands, each keeping its own time. Move through the weave and the pixels gather around your hand.'}</p>
-    <div className="study-switch" role="group" aria-label="Choose a lab study">
-      <button aria-pressed={globe} onClick={()=>setGlobe(true)}>002 / Dotted globe</button>
-      <button aria-pressed={!globe} onClick={()=>setGlobe(false)}>001 / Pixel loom</button>
-    </div>{home && <Link className="text-link lab-link" to={globe?'/labs?study=globe':'/labs?study=loom'}>Open the study ↗</Link>}</div><Lab globe={globe}/></section>
+    <div className="entry"><span className="label">Publication note</span><p>No client studies are published here yet. Explore the kinds of projects we can discuss with you.</p><Link className="text-link" to="/#capabilities">View capabilities ↗</Link></div></section>
 }
 function Process() {
-  return <section className="section wrap"><IndexLabel n="04">Process</IndexLabel><h2>From first idea to handover.</h2><ol className="process">{[
+  return <section className="section wrap"><IndexLabel n="03">Process</IndexLabel><h2>From first idea to handover.</h2><ol className="process">{[
     ['Brief','We read your request, clarify the scope and prepare a quotation.'],
     ['Design','We agree on the structure and visual direction before development.'],
     ['Build','We implement the approved design and test it across screen sizes.'],
@@ -79,10 +60,10 @@ function Process() {
   ].map(([title,body],i)=><li key={title}><span className="label">0{i+1} /</span><h3>{title}</h3><p>{body}</p></li>)}</ol></section>
 }
 function Studio() {
-  return <section className="section wrap"><IndexLabel n="05">The studio</IndexLabel><h2>Three people.<br/><em>One shared lab.</em></h2><p className="studio-copy">We’re a small team building websites together. The lab is where we try things before they have a brief: a shape, an interaction, a few lines of code that feel different under your hand.</p><Link className="text-link lab-link" to="/labs">Explore the motion studies ↗</Link></section>
+  return <section className="section wrap"><IndexLabel n="04">The studio</IndexLabel><h2>Three people.<br/><em>One studio.</em></h2><p className="studio-copy">We’re a small team designing and building websites together. We start with what people need to do, then shape the words, layout and interactions around that.</p><Link className="text-link lab-link" to="/contact">Get in touch ↗</Link></section>
 }
 function Home() {
-  return <><Hero/><Work/><Services/><Labs/><Process/><Studio/><section className="section wrap closing"><p className="label">Begin a conversation</p><h2>LET’S MAKE<br/>SOMETHING.</h2><StartLink/> <Link className="closing-contact text-link" to="/contact">Say hello ↗</Link></section></>
+  return <><Hero/><Work/><Capabilities/><Process/><Studio/><section className="section wrap closing"><p className="label">Begin a conversation</p><h2>LET’S MAKE<br/>SOMETHING.</h2><StartLink/> <Link className="closing-contact text-link" to="/contact">Say hello ↗</Link></section></>
 }
 const studioEmail = 'theofficialorvixa@gmail.com'
 function Contact() {
@@ -110,16 +91,17 @@ const FORM_ENDPOINT = 'https://api.web3forms.com/submit'
 // TODO: Add a Web3Forms access key to VITE_WEB3FORMS_ACCESS_KEY before publishing the form.
 const FORM_ACCESS_KEY = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY || ''
 const projectTypes = ['Website','Web app','Portfolio','Brand identity','UI/UX design','AI / automation','Something else']
-function Start() {
+type Draft = Record<string,string>
+function Start({draft}: {draft:React.RefObject<Draft>}) {
   const [params]=useSearchParams()
   const {hash}=useLocation()
   const initialType=params.get('type')?.toLowerCase()
   const initialKind=params.get('kind')
   const selectedType=initialType==='portfolio'||initialKind==='portfolio'?'Portfolio':initialKind==='business'?'Website':initialKind==='other'?'Something else':''
-  const [kind,setKind]=useState(selectedType)
-  const [idea,setIdea]=useState('')
-  const [name,setName]=useState('')
-  const [email,setEmail]=useState('')
+  const [kind,setKind]=useState(draft.current['Project type'] || selectedType)
+  const [idea,setIdea]=useState(draft.current.Idea || '')
+  const [name,setName]=useState(draft.current['Your name'] || '')
+  const [email,setEmail]=useState(draft.current['Reply email'] || '')
   const [status,setStatus]=useState<'idle'|'sending'|'success'|'error'>('idle')
   const [error,setError]=useState('')
   const emailValid=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
@@ -134,7 +116,7 @@ function Start() {
       `Project type: ${kind || 'Not selected'}`,
       `Idea: ${idea.trim()}`,
       ...Array.from(details, ([label, value]) => {
-        if(label==='botcheck' || label==='Project type') return ''
+        if(label==='botcheck' || label==='Project type' || label==='Idea') return ''
         const text = String(value).trim()
         return text ? `${label}: ${text}` : ''
       }),
@@ -173,6 +155,7 @@ function Start() {
       })
       const result: {success?:boolean;message?:string}=await response.json()
       if(!response.ok || !result.success) throw new Error(result.message || 'The request could not be sent.')
+      draft.current = {}
       setStatus('success')
     } catch {
       setError('We couldn’t send your request. Please try again or download a copy and email it to us.')
@@ -180,26 +163,30 @@ function Start() {
     }
   }
   return <section className="section wrap"><IndexLabel n="↗">Project sketch</IndexLabel><h1>Start a project.</h1><p>Tell us what you have in mind. Send your brief here or download a copy to keep.</p>
-    <form id="project-form" className="sketch-form" onSubmit={e=>{
+    <form id="project-form" className="sketch-form" onChange={e=>{
+      const data=new FormData(e.currentTarget)
+      data.delete('botcheck')
+      draft.current=Object.fromEntries(Array.from(data,([key,value])=>[key,String(value)]))
+    }} onSubmit={e=>{
        e.preventDefault()
        void submit(e.currentTarget)
     }}><label>Project type<select name="Project type" value={kind} onChange={e=>setKind(e.target.value)} required>
         <option value="" disabled>Select a project type</option>
         {projectTypes.map(type=><option key={type} value={type}>{type}</option>)}
       </select></label>
-       <label>What would you like to build?<textarea value={idea} onChange={e=>setIdea(e.target.value)} maxLength={4000} rows={5}/></label>
+       <label>What would you like to build?<textarea name="Idea" value={idea} onChange={e=>setIdea(e.target.value)} maxLength={4000} rows={5}/></label>
        <label>Your name<input name="Your name" type="text" value={name} onChange={e=>setName(e.target.value)} autoComplete="name" maxLength={120} required/></label>
        <label>Your email address <span className="label">So we can reply to you</span><input name="Reply email" type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" maxLength={254} required/></label>
        <fieldset>
          <legend className="label">Design direction · optional</legend>
-         <label>Budget<select name="Budget" defaultValue=""><option value="">Select a budget (optional)</option>{['Not sure','Under 25k','25k-1L','1L+'].map(value=><option key={value}>{value}</option>)}</select></label>
-         <label>Timeline<select name="Timeline" defaultValue=""><option value="">Select a timeline (optional)</option>{['ASAP','1-2 months','Flexible'].map(value=><option key={value}>{value}</option>)}</select></label>
-         <label>Preferred style<select name="Preferred style" defaultValue="">
+         <label>Budget<select name="Budget" defaultValue={draft.current['Budget'] || ''}><option value="">Select a budget (optional)</option>{['Not sure','Under 25k','25k-1L','1L+'].map(value=><option key={value}>{value}</option>)}</select></label>
+         <label>Timeline<select name="Timeline" defaultValue={draft.current['Timeline'] || ''}><option value="">Select a timeline (optional)</option>{['ASAP','1-2 months','Flexible'].map(value=><option key={value}>{value}</option>)}</select></label>
+         <label>Preferred style<select name="Preferred style" defaultValue={draft.current['Preferred style'] || ''}>
           <option value="">Still exploring</option>
           {['Minimal & quiet','Editorial','Playful & colorful','Technical & experimental','Custom'].map(style=><option key={style}>{style}</option>)}
         </select></label>
-        <label>Reference website<input name="Reference website" type="url" pattern="https?://.+" title="Enter a full http:// or https:// website address" placeholder="https://example.com" maxLength={2048}/></label>
-         <label>What look or interaction do you have in mind?<textarea className="design-notes" name="Design notes" rows={3} maxLength={2000} placeholder="For example: I like the large type on the reference site, but I’d prefer softer colors and less motion."/></label>
+        <label>Reference website<input name="Reference website" defaultValue={draft.current['Reference website'] || ''} type="url" pattern="https?://.+" title="Enter a full http:// or https:// website address" placeholder="https://example.com" maxLength={2048}/></label>
+         <label>What look or interaction do you have in mind?<textarea className="design-notes" name="Design notes" defaultValue={draft.current['Design notes'] || ''} rows={3} maxLength={2000} placeholder="For example: I like the large type on the reference site, but I’d prefer softer colors and less motion."/></label>
        </fieldset>
        <input className="sketch-honeypot" type="text" name="botcheck" tabIndex={-1} autoComplete="off" aria-hidden="true"/>
        {!ready && <p className="label sketch-helper" aria-live="polite">To continue, add {[
@@ -212,15 +199,23 @@ function Start() {
        <p className="label">Submitting sends your brief to our form service. A downloaded copy stays on your device.</p></form></section>
 }
 export default function App(){
-  const {pathname}=useLocation()
+  const {pathname,hash,key}=useLocation()
+  const draft=useRef<Draft>({})
   useEffect(()=>{
-    window.scrollTo(0,0)
+    if(pathname==='/' && hash==='#capabilities') {
+      const section=document.getElementById('capabilities')
+      section?.focus({preventScroll:true})
+      section?.scrollIntoView()
+    }
+  },[pathname,hash,key])
+  useEffect(()=>{
+    if (!hash) window.scrollTo(0,0)
     document.title=`${pathname==='/'?'Independent digital studio':pathname.slice(1).replace(/^./,s=>s.toUpperCase())} — ORVIXA.`
-  },[pathname])
+  },[pathname,hash])
   return <><a className="skip" href="#main" onClick={e=>{e.preventDefault();document.getElementById('main')?.focus()}}>Skip to content</a><Header/><main id="main" tabIndex={-1}><Routes>
-    <Route index element={<Home/>}/><Route path="work" element={<Work/>}/><Route path="labs" element={<Exhibition studies={<Labs/>}/>}/><Route path="studio" element={<Studio/>}/><Route path="start" element={<Start/>}/>
+    <Route index element={<Home/>}/><Route path="work" element={<Work/>}/>{["labs/*","skills/*","capabilities"].map(path=><Route key={path} path={path} element={<Navigate replace to="/#capabilities"/>}/>)}<Route path="studio" element={<Studio/>}/><Route path="start" element={<Start draft={draft}/>}/>
     <Route path="contact" element={<Contact/>}/>
-    <Route path="privacy" element={<section className="section wrap"><h1>Privacy.</h1><p>Your project sketch stays in page memory until you leave the form. If you send it, your name, email and brief go to our form service so we can reply. Downloading creates a text file on your device. There are no analytics or accounts.</p></section>}/>
+    <Route path="privacy" element={<section className="section wrap"><h1>Privacy.</h1><p>Your project sketch stays in page memory while you browse this page, until you reload or close it. If you send it, your name, email and brief go to our form service so we can reply. Downloading creates a text file on your device. There are no analytics or accounts.</p></section>}/>
     <Route path="*" element={<section className="section wrap"><h1>Page not found.</h1><Link to="/" className="text-link">Return to the studio →</Link></section>}/>
   </Routes></main><footer className="wrap"><Brand/><span className="label">© ORVIXA. 2026</span><Link to="/contact">Contact</Link><Link to="/privacy">Privacy</Link></footer></>
 }
