@@ -1,0 +1,17 @@
+.capabilities h2 + p {margin-block:1.25rem 2rem}
+.capabilities-layout {display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(1.25rem,4vw,4rem);align-items:start}
+.capability-row {display:grid;grid-template-columns:2rem 1fr auto;align-items:baseline;gap:.5rem;width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:.85rem 0;color:var(--ink)}
+.capability-row:first-child {border-top:1px solid var(--rule)}
+.capability-row:hover,.capability-row[aria-pressed=true] {background:transparent;color:var(--accent);transform:none}
+.capability-row[aria-pressed=true] {border-bottom-color:var(--accent)}
+.capability-row strong {font-size:clamp(1.15rem,2vw,1.7rem);font-weight:560;letter-spacing:-.045em}
+.capability-row small,.capability-note {display:block;color:var(--secondary);margin-top:.38rem;font-size:.85rem;line-height:1.45}
+.capability-stage {position:relative;aspect-ratio:8/5;overflow:hidden;isolation:isolate;background:linear-gradient(135deg,var(--surface) 0 40%,var(--blush) 40% 68%,var(--accent) 68%)}
+.capability-stage > img,.capability-stage > .halftone-reveal {position:absolute;inset:0;width:100%;height:100%}
+.capability-stage img {object-fit:cover;animation:plate-in .26s ease-out}
+.capability-stage .halftone-reveal {opacity:0;transition:opacity .26s}
+.capability-stage .ready {opacity:1}
+.capabilities figcaption {margin:1rem 0}
+.capabilities figcaption p {margin:.4rem 0}
+@keyframes plate-in {from{opacity:.4}to{opacity:1}}
+@media(max-width:760px){.capabilities-layout{grid-template-columns:minmax(0,1fr)}}
