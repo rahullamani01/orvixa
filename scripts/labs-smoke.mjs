@@ -1,0 +1,68 @@
+// Optional browser QA: PLAYWRIGHT_MODULE can point to an existing installation.
+import assert from 'node:assert/strict'
+import {mkdir} from 'node:fs/promises'
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright')
+const base=process.env.LABS_URL||'http://127.0.0.1:5174/'
+const browser=await chromium.launch()
+try {
+  const page=await browser.newPage({viewport:{width:1440,height:900}})
+  page.setDefaultTimeout(6000)
+  const errors=[]
+  page.on('pageerror',e=>errors.push(String(e)))
+  page.on('response',r=>{if(r.status()>=400)errors.push(`${r.status()} ${r.url()}`)})
+  page.on('request',r=>assert.equal(new URL(r.url()).origin,new URL(base).origin))
+  const button=(name)=>page.getByRole('button',{name,exact:true})
+  const shot=async(name)=>{
+    if(!process.env.LABS_SHOTS)return
+    await mkdir(process.env.LABS_SHOTS,{recursive:true})
+    await page.screenshot({path:`${process.env.LABS_SHOTS}/${name}.png`})
+  }
+  await page.goto(`${base}#/labs?source=studio`)
+  await button('Explore Form & Field').waitFor()
+  await shot('labs-index')
+  await button('Explore Form & Field').click()
+  await button('Services').click()
+  await button('Interiors').click()
+  assert.equal(await button('Interiors').getAttribute('aria-pressed'),'true')
+  await page.getByText('Plate 01 — Courtyard House').click()
+  await page.getByText(/A deep opening/).waitFor()
+  await button('Preview enquiry').click()
+  await page.getByRole('status').waitFor()
+  await page.keyboard.press('Escape')
+  await page.locator('.ex-viewer').waitFor({state:'detached'})
+  assert(await button('Explore Form & Field').evaluate(el=>el===document.activeElement))
+  await page.goForward()
+  await button('Services').waitFor()
+  await page.goBack()
+  await page.locator('.ex-viewer').waitFor({state:'detached'})
+  await button('Explore Alex Morgan').click()
+  await page.getByText('Curriculum lead',{exact:false}).first().click()
+  await page.getByText(/Build shared reading units/).waitFor()
+  await button('← Back to Labs').click()
+  await page.locator('.ex-viewer').waitFor({state:'detached'})
+  await button('Explore Frame Study').click()
+  await button('Play study').click()
+  await page.waitForFunction(()=>Number(document.querySelector('.ex-editor input')?.value)>0)
+  await button('Pause study').click()
+  const sliders=page.getByRole('slider')
+  await sliders.first().fill('3.5');await sliders.last().fill('80')
+  await page.getByText('Warm grade coverage · 80%').waitFor()
+  await page.reload()
+  await page.getByText('Between',{exact:true}).waitFor()
+  for(const width of [320,390,768,1024,1440]){
+    await page.setViewportSize({width,height:800})
+    assert(await page.locator('.ex-scroll').evaluate(el=>el.scrollWidth<=el.clientWidth))
+    assert(await button('← Back to Labs').isVisible())
+  }
+  await shot('labs-creative')
+  await page.goto(`${base}#/labs?concept=professional&source=direct`)
+  await page.reload()
+  await button('← Back to Labs').click()
+  await page.waitForURL('**/#/labs?source=direct')
+  await page.locator('.ex-viewer').waitFor({state:'detached'})
+  assert.notEqual(await page.evaluate(()=>document.body.style.overflow),'hidden')
+  await page.getByRole('link',{name:/Something entirely/}).click()
+  assert.equal(await page.getByLabel('Project type').inputValue(),'Something else')
+  assert.deepEqual(errors,[])
+  console.log('Labs Chromium smoke passed:',base)
+} finally { await browser.close() }
