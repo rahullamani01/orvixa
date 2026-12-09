@@ -11,6 +11,13 @@
 .capability-stage img {object-fit:cover;animation:plate-in .26s ease-out}
 .capability-stage .halftone-reveal {opacity:0;transition:opacity .26s}
 .capability-stage .ready {opacity:1}
+.wordmark-stage {container-type:inline-size;display:grid;place-items:center;background:var(--canvas)}
+.plate-wordmark {font:800 23.6cqw/1 'Instrument Sans Variable',sans-serif;letter-spacing:-.04em;white-space:nowrap;color:#1F1D1B;mask-image:radial-gradient(circle,#000 1.55px,transparent 1.9px);mask-size:5px 5px}
+.plate-wordmark i {display:inline-block;width:.14em;height:.14em;margin-left:.02em;background:#8B3A55}
+@media(prefers-reduced-motion:reduce){
+  .wordmark-stage::before {content:"";position:absolute;inset:0;background:linear-gradient(90deg,#D9A8B5,#F2877A);mask-image:radial-gradient(circle at center,#000 65px,transparent 150px)}
+  .plate-wordmark {position:relative;mask-image:none}
+}
 .capabilities figcaption {margin:1rem 0}
 .capabilities figcaption p {margin:.4rem 0}
 @keyframes plate-in {from{opacity:.4}to{opacity:1}}

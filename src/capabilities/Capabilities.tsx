@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type HalftoneReveal from './HalftoneReveal'
+import { Wordmark } from './Wordmark'
 import './capabilities.css'
 
 const services = [
@@ -12,19 +13,23 @@ const services = [
   {id:'custom', title:'Custom solutions', description:'Bring an idea, not a technical specification.', examples:'Bespoke integrations, prototypes and unusual web experiences.', kind:'other'},
 ] as const
 
-function CapabilityVisual({src}: {src:string}) {
+function CapabilityVisual({src,wordmark}: {src:string;wordmark:boolean}) {
   const stage = useRef<HTMLDivElement>(null)
+  const [texture,setTexture] = useState('')
+  const [drift,setDrift] = useState(false)
   const [Renderer,setRenderer] = useState<typeof HalftoneReveal | null>(null)
   const [ready,setReady] = useState('')
   const [failed,setFailed] = useState('')
   const [missing,setMissing] = useState('')
   useEffect(()=>{
-    const preference = matchMedia('(pointer:fine) and (hover:hover) and (prefers-reduced-motion:no-preference)')
+    const motion = matchMedia('(prefers-reduced-motion:no-preference)')
+    const pointer = matchMedia('(pointer:fine) and (hover:hover)')
     let near = false
     let generation = 0
     function update() {
       const current = ++generation
-      if (!near || !preference.matches) {
+      setDrift(wordmark && !pointer.matches)
+      if (!near || !motion.matches || (!wordmark && !pointer.matches)) {
         setRenderer(null)
         setReady('')
         return
@@ -38,17 +43,20 @@ function CapabilityVisual({src}: {src:string}) {
       update()
     },{rootMargin:'160px'})
     observer.observe(stage.current!)
-    preference.addEventListener('change',update)
+    motion.addEventListener('change',update)
+    pointer.addEventListener('change',update)
     return ()=>{
       generation++
       observer.disconnect()
-      preference.removeEventListener('change',update)
+      motion.removeEventListener('change',update)
+      pointer.removeEventListener('change',update)
     }
-  },[])
-  return <div className="capability-stage" ref={stage} aria-hidden="true">
-    {missing!==src && <img key={src} src={src} width="800" height="500" loading="lazy" alt="" onError={()=>setMissing(src)}/>}
-    {Renderer && failed!==src && missing!==src && <Renderer src={src} cellSize={5} revealRadius={150}
-      inkColor="#201c19" paperColor="#f6e6be" accentColor="#8e4053" linger={0.85} clickBurst={false}
+  },[wordmark])
+  const image = wordmark ? texture : src
+  return <div className={`capability-stage${wordmark?' wordmark-stage':''}`} ref={stage} aria-hidden="true">
+    {wordmark ? <Wordmark onTexture={setTexture}/> : missing!==src && <img key={src} src={src} width="800" height="500" loading="lazy" alt="" onError={()=>setMissing(src)}/>}
+    {Renderer && image && failed!==src && missing!==src && <Renderer src={image} cellSize={5} revealRadius={150}
+      wordmark={wordmark} wander={wordmark && drift} inkColor={wordmark?'#1F1D1B':'#201c19'} paperColor="#f6e6be" accentColor="#8e4053" linger={0.85} clickBurst={false}
       intro={false} className={ready===src?'ready':''} onReady={()=>setReady(src)} onFailure={()=>{setFailed(src);setReady('')}}/>}
   </div>
 }
@@ -68,7 +76,7 @@ export default function Capabilities() {
           <span aria-hidden="true">↗</span>
         </button>)}</div>
       <figure>
-        <CapabilityVisual src={`${import.meta.env.BASE_URL}images/capabilities/${service.id}.svg`}/>
+        <CapabilityVisual key={service.id==='web'?'wordmark':'illustration'} wordmark={service.id==='web'} src={service.id==='web'?'wordmark':`${import.meta.env.BASE_URL}images/capabilities/${service.id}.svg`}/>
         <figcaption aria-live="polite"><span className="label">Plate {number(selected)} / {service.title}</span>
           <p>{service.examples}</p></figcaption>
         <Link className="text-link" to={`/start?kind=${service.kind}`}>Start a project ↗</Link>

@@ -9,6 +9,7 @@ export type HalftoneRevealMode = 'mono' | 'duotone' | 'color';
 export type HalftoneRevealShape = 'dot' | 'ellipse' | 'square' | 'diamond' | 'line' | 'cross';
 
 export interface HalftoneRevealProps {
+  wordmark?: boolean;
   src: string;
   onReady?: () => void;
   onFailure?: () => void;
@@ -102,6 +103,8 @@ const VIEW = `#version 300 es
 precision highp float;
 uniform sampler2D uImage;
 uniform sampler2D uMask;
+uniform bool uWordmark;
+uniform vec2 uFloodSpan;
 uniform vec2 uResolution;
 uniform vec2 uView;
 uniform float uDpr;
@@ -288,8 +291,10 @@ void main() {
 
   vec3 print = uPaper;
   if (uMode < 0.5) {
-    float k = dots(p, base, coverage(photo(center(p, base), lod, 0.5)), 0.0, grow);
-    print = mix(uPaper, uInk, k);
+    vec4 sampleColor = photo(center(p, base), lod, 0.5);
+    float density = uWordmark ? sampleColor.a * 0.40 : coverage(sampleColor);
+    float k = dots(p, base, density, 0.0, grow);
+    print = mix(uPaper, uWordmark ? sampleColor.rgb : uInk, k);
   } else if (uMode < 1.5) {
     float second = base + 0.5236;
     float tA = coverage(photo(center(p, base), lod, 0.5));
@@ -341,6 +346,11 @@ void main() {
   float k = (1.0 - smoothstep(r - w, r + w, d)) * clamp(r / (w * 2.0), 0.0, 1.0);
   vec4 sharp = photo(p, 0.0, 0.0);
   vec3 real = mix(uPaper, sharp.rgb, sharp.a);
+  if (uWordmark) {
+    float tint = smoothstep(uFloodSpan.x, uFloodSpan.y, p.x);
+    vec3 flood = mix(vec3(217,168,181)/255.0, vec3(242,135,122)/255.0, tint);
+    real = mix(flood, sharp.rgb, sharp.a);
+  }
   outColor = vec4(mix(print, real, k), 1.0);
 }`;
 
@@ -427,6 +437,7 @@ const measureEdge = (context: CanvasRenderingContext2D, image: HTMLImageElement)
 
 const HalftoneReveal = ({
   src,
+  wordmark = false,
   onReady,
   onFailure,
   fit = 'cover',
@@ -533,6 +544,8 @@ const HalftoneReveal = ({
     const viewUniforms = locate(gl, viewProgram, [
       'uImage',
       'uMask',
+      'uWordmark',
+      'uFloodSpan',
       'uResolution',
       'uView',
       'uDpr',
@@ -746,6 +759,8 @@ const HalftoneReveal = ({
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, masks[0].texture);
       gl.uniform1i(viewUniforms.uMask, 1);
+      gl.uniform1i(viewUniforms.uWordmark, wordmark ? 1 : 0);
+      if (wordmark) gl.uniform2f(viewUniforms.uFloodSpan, brush.x - s.revealRadius, brush.x + s.revealRadius);
       gl.uniform2f(viewUniforms.uResolution, canvas.width, canvas.height);
       gl.uniform2f(viewUniforms.uView, state.width, state.height);
       gl.uniform1f(viewUniforms.uDpr, canvas.width / state.width);
@@ -776,6 +791,7 @@ const HalftoneReveal = ({
       return intro;
     };
 
+    let tapUntil = 0;
     const frame = (now: number) => {
       raf = 0;
       if (!alive || failed || !visible || document.hidden || !state.image || !container.clientWidth || !container.clientHeight) return;
@@ -791,7 +807,10 @@ const HalftoneReveal = ({
       const wandering = s.wander && !reduce;
       let targetX = pointer.x;
       let targetY = pointer.y;
-      if (!pointer.inside && wandering) {
+      if (wordmark && wandering && !pointer.inside && now >= tapUntil) {
+        targetX = state.width * (0.5 - 0.42 * Math.cos(now * Math.PI / 3000));
+        targetY = state.height / 2;
+      } else if (!wordmark && !pointer.inside && wandering) {
         state.drift = Math.min(1, state.drift + dt / 1.2);
         const [wx, wy] = wanderAt(now / 1000, state.width, state.height);
         const k = state.drift * state.drift * (3 - 2 * state.drift);
@@ -807,7 +826,7 @@ const HalftoneReveal = ({
         brush.y = brush.py = targetY;
         pointer.fresh = false;
       } else {
-        const follow = 1 - Math.exp(-dt / 0.035);
+        const follow = wordmark ? 1 - Math.pow(0.88, dt * 60) : 1 - Math.exp(-dt / 0.035);
         brush.x += (targetX - brush.x) * follow;
         brush.y += (targetY - brush.y) * follow;
       }
@@ -898,6 +917,7 @@ const HalftoneReveal = ({
     };
     const onDown = (event: PointerEvent) => {
       onMove(event);
+      if (wordmark && event.pointerType === 'touch') tapUntil = performance.now() + 850;
       if (!settingsRef.current.clickBurst || (event.pointerType === 'mouse' && event.button !== 0)) return;
       bursts.push({ x: pointer.x, y: pointer.y, start: performance.now() });
       if (bursts.length > MAX_BURSTS) bursts.shift();
@@ -949,7 +969,7 @@ const HalftoneReveal = ({
       gl.deleteProgram(maskProgram);
       gl.deleteProgram(viewProgram);
     };
-  }, [src]);
+  }, [src, wordmark]);
 
   useEffect(() => {
     wakeRef.current?.();
@@ -963,4 +983,3 @@ const HalftoneReveal = ({
 };
 
 export default HalftoneReveal;
-
