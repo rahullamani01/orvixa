@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { inboxConfigured, projectUrl, publishableKey } from './inbox/config'
 import { Link, Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
 import { motion, useReducedMotion } from 'motion/react'
 import Lab from './Lab'
@@ -87,9 +88,7 @@ function Contact() {
     </div>
   </section>
 }
-const FORM_ENDPOINT = 'https://api.web3forms.com/submit'
-// TODO: Add a Web3Forms access key to VITE_WEB3FORMS_ACCESS_KEY before publishing the form.
-const FORM_ACCESS_KEY = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY || ''
+const Inbox = lazy(()=>import('./inbox/Inbox'))
 const projectTypes = ['Website','Web app','Portfolio','Brand identity','UI/UX design','AI / automation','Something else']
 type Draft = Record<string,string>
 function Start({draft}: {draft:React.RefObject<Draft>}) {
@@ -104,6 +103,9 @@ function Start({draft}: {draft:React.RefObject<Draft>}) {
   const [email,setEmail]=useState(draft.current['Reply email'] || '')
   const [status,setStatus]=useState<'idle'|'sending'|'success'|'error'>('idle')
   const [error,setError]=useState('')
+  const [receipt,setReceipt]=useState('')
+  const sending=useRef(false)
+  const attempt=useRef({payload:'',id:''})
   const emailValid=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
   const ready=Boolean(name.trim() && emailValid && idea.trim())
   useEffect(()=>{
@@ -129,41 +131,48 @@ function Start({draft}: {draft:React.RefObject<Draft>}) {
     setTimeout(()=>URL.revokeObjectURL(url),1000)
   }
   async function submit(form: HTMLFormElement) {
-    if(!ready || !form.reportValidity()) return
-    if(!FORM_ACCESS_KEY) {
+    if(sending.current || !ready || !form.reportValidity()) return
+    if(!inboxConfigured) {
       setError('The form is not connected yet. Please download a copy and email it to us instead.')
       setStatus('error')
       return
     }
     const details=new FormData(form)
     if(details.get('botcheck')) return
+    details.delete('botcheck')
+    const fields=Object.fromEntries(Array.from(details,([key,value])=>[key,String(value).trim()]))
+    const payload=JSON.stringify(fields)
+    if(payload!==attempt.current.payload) attempt.current={payload,id:crypto.randomUUID()}
+    sending.current=true
     setStatus('sending')
     setError('')
     try {
-      const response=await fetch(FORM_ENDPOINT,{
+      const response=await fetch(`${projectUrl}/rest/v1/rpc/submit_project`,{
         method:'POST',
-        headers:{'Content-Type':'application/json','Accept':'application/json'},
-        body:JSON.stringify({
-          access_key:FORM_ACCESS_KEY,
-          subject:'Project idea for ORVIXA',
-          from_name:name.trim(),
-          name:name.trim(),
-          email:email.trim(),
-          message:buildBrief(form),
-          botcheck:'',
-        }),
+        headers:{'Content-Type':'application/json',apikey:publishableKey},
+        body:JSON.stringify({submission:attempt.current.id,fields}),
+        signal:AbortSignal.timeout(20000),
       })
-      const result: {success?:boolean;message?:string}=await response.json()
-      if(!response.ok || !result.success) throw new Error(result.message || 'The request could not be sent.')
+      if(response.status===429){
+        setError('Too many requests from this address. Please try again later or download your brief.')
+        setStatus('error')
+        return
+      }
+      const result:unknown=await response.json()
+      if(!response.ok || typeof result!=='string' || !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(result)) throw new Error('No receipt')
+      setReceipt(result)
       draft.current = {}
       setStatus('success')
     } catch {
       setError('We couldn’t send your request. Please try again or download a copy and email it to us.')
       setStatus('error')
+    } finally {
+      sending.current=false
     }
   }
   return <section className="section wrap"><IndexLabel n="↗">Project sketch</IndexLabel><h1>Start a project.</h1><p>Tell us what you have in mind. Send your brief here or download a copy to keep.</p>
     <form id="project-form" className="sketch-form" onChange={e=>{
+      setStatus('idle')
       const data=new FormData(e.currentTarget)
       data.delete('botcheck')
       draft.current=Object.fromEntries(Array.from(data,([key,value])=>[key,String(value)]))
@@ -193,10 +202,11 @@ function Start({draft}: {draft:React.RefObject<Draft>}) {
          !name.trim() && 'your name', !emailValid && 'a valid email', !idea.trim() && 'a project description',
        ].filter(Boolean).join(', ')}.</p>}
        {ready && !kind && <p className="label sketch-helper">Choose a project type before sending.</p>}
-       <div className="sketch-actions"><button className="pill" type="submit" disabled={!ready || status==='sending'}>{status==='sending'?'Sending…':'Send request ↗'}</button><button type="button" disabled={!ready} onClick={e=>download(buildBrief(e.currentTarget.form!))}>Download a copy ↓</button></div>
-       {status==='success' && <p className="sketch-feedback" role="status">Got it, we'll reply within 48 hours</p>}
+       {!inboxConfigured && <p className="label sketch-helper" role="status">Preview mode — the inbox isn’t connected yet. Sending is unavailable; download a copy to keep your brief.</p>}
+       <div className="sketch-actions"><button className="pill" type="submit" disabled={!ready || !inboxConfigured || status==='sending'}>{status==='sending'?'Sending…':'Send request ↗'}</button><button type="button" disabled={!ready} onClick={e=>download(buildBrief(e.currentTarget.form!))}>Download a copy ↓</button></div>
+       {status==='success' && <p className="sketch-feedback" role="status">Got it, we'll reply within 48 hours. Request ID: <code>{receipt}</code></p>}
        {status==='error' && <p className="sketch-feedback" role="alert">{error} <a href={`mailto:${studioEmail}`}>{studioEmail}</a> <button type="button" onClick={e=>void submit(e.currentTarget.form!)}>Retry ↗</button></p>}
-       <p className="label">Submitting sends your brief to our form service. A downloaded copy stays on your device.</p></form></section>
+       <p className="label">{inboxConfigured ? 'Submitting saves your brief in our private studio inbox. A downloaded copy stays on your device.' : 'Preview mode — nothing is sent. Download a copy to keep your brief.'}</p></form></section>
 }
 export default function App(){
   const {pathname,hash,key}=useLocation()
@@ -215,7 +225,8 @@ export default function App(){
   return <><a className="skip" href="#main" onClick={e=>{e.preventDefault();document.getElementById('main')?.focus()}}>Skip to content</a><Header/><main id="main" tabIndex={-1}><Routes>
     <Route index element={<Home/>}/><Route path="work" element={<Work/>}/>{["labs/*","skills/*","capabilities"].map(path=><Route key={path} path={path} element={<Navigate replace to="/#capabilities"/>}/>)}<Route path="studio" element={<Studio/>}/><Route path="start" element={<Start draft={draft}/>}/>
     <Route path="contact" element={<Contact/>}/>
-    <Route path="privacy" element={<section className="section wrap"><h1>Privacy.</h1><p>Your project sketch stays in page memory while you browse this page, until you reload or close it. If you send it, your name, email and brief go to our form service so we can reply. Downloading creates a text file on your device. There are no analytics or accounts.</p></section>}/>
+    <Route path="admin" element={<Suspense fallback={<p className="section wrap">Opening inbox…</p>}><Inbox/></Suspense>}/>
+    <Route path="privacy" element={<section className="section wrap"><h1>Privacy.</h1><p>Your draft stays in page memory until you reload or close the page. Sending saves your name, email and brief in our private studio inbox on Supabase so the team can reply. Downloading creates a file on your device without submitting it. Visitors don’t need an account.</p></section>}/>
     <Route path="*" element={<section className="section wrap"><h1>Page not found.</h1><Link to="/" className="text-link">Return to the studio →</Link></section>}/>
   </Routes></main><footer className="wrap"><Brand/><span className="label">© ORVIXA. 2026</span><Link to="/contact">Contact</Link><Link to="/privacy">Privacy</Link></footer></>
 }
