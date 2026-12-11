@@ -12,6 +12,12 @@ Use Node.js 24 and npm. Run `npm ci` followed by `npm run dev`. Before pushing, 
 
 GitHub Actions builds `main` and deploys `dist` to GitHub Pages after checks pass. Hash routes and relative asset URLs support direct links under `/orvixa/`.
 
-Live form delivery requires a Web3Forms access key. Set `VITE_WEB3FORMS_ACCESS_KEY` as a GitHub Actions repository secret and rerun the deployment. Vite embeds this client-side form key in the published build. Without it, visitors can still download their brief and email the studio.
+### Connect the private project inbox
+
+1. In a studio-owned Supabase project with the Data API enabled, apply [`supabase/migrations/202612110001_inbox.sql`](supabase/migrations/202612110001_inbox.sql) once in the SQL Editor. The public submission function validates the brief, deduplicates retries and returns only a receipt ID. Direct anonymous table access is disabled. New requests are limited to five per email per hour; this is not a global spam filter.
+2. Enable email authentication, disable public signups and create each staff user in **Authentication → Users**. In **Email Templates → Magic Link**, include `{{ .Token }}` as the sign-in code. Set up a production SMTP sender for your team’s addresses. The inbox uses an emailed code, not a link redirect.
+3. Grant access using the actual user UUID in the SQL Editor: `insert into public.inbox_staff (user_id) values ('STAFF-USER-UUID');`. All approved staff can read all briefs, change status and append internal notes. Remove their membership row to revoke database access immediately. There is no self-enrolment or shared password.
+4. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local` for development or as **GitHub Actions repository variables** for Pages, then rebuild. Use the **publishable** key only; never put a secret/service-role key or database password in Vite. Without configuration, the form shows a preview-mode notice, sending is disabled, and downloading a brief still works.
+5. Open `/#/admin`, enter an approved staff address and verify the emailed code. Use a staging project and fictional brief to check that the visitor’s receipt matches the inbox request ID and that a note/status change survives refresh.
 
 See the [build log](docs/BUILD_LOG.md), [original brief](docs/ORVIXA_MASTER_BUILD.md) and [React Bits notice](public/licenses/react-bits.md).
