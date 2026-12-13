@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { createClient, type Session } from '@supabase/supabase-js'
-import { inboxConfigured, projectUrl, publishableKey } from './config'
+import { fixtureMode, inboxConfigured, projectUrl, publishableKey } from './config'
 import './inbox.css'
 
 const db = inboxConfigured ? createClient(projectUrl, publishableKey, {
@@ -147,6 +147,7 @@ export default function Inbox() {
     return ()=>data.subscription.unsubscribe()
   },[])
   return <section className="section wrap inbox"><p className="label index">ORVIXA / Staff</p><h1>Project inbox.</h1>
+    {fixtureMode && <p className="label" role="status">Local fixture — sample data only. This is not Supabase.</p>}
     {!db?<p>The studio inbox hasn’t been connected yet.</p>:loading?<p role="status">Checking session…</p>:!session?<SignIn/>:<>
       <div className="inbox-session"><span>{session.user.email}</span><button onClick={async()=>{
         const {error}=await db.auth.signOut({scope:'local'})

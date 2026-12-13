@@ -8,6 +8,10 @@ An independent digital studio website built with React, TypeScript, Vite, Motion
 
 Use Node.js 24 and npm. Run `npm ci` followed by `npm run dev`. Before pushing, run `npm run lint`, `npm run typecheck`, `npm test` and `npm run build`. Use `npm run preview` to inspect the production build.
 
+### Preview the inbox locally without Supabase
+
+Run `npm run dev:fixture`. It starts a local fake API plus Vite, seeds two sample requests and prints the site URL. Open `/#/admin`, enter any email and any 6-digit code, and click through the list, status and notes. The fixture is for UI review only: it is not Supabase, does not send email, and its data resets when the process stops. The normal `npm run dev` keeps the honest preview-mode fallback.
+
 ## Publishing
 
 GitHub Actions builds `main` and deploys `dist` to GitHub Pages after checks pass. Hash routes and relative asset URLs support direct links under `/orvixa/`.

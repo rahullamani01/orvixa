@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { inboxConfigured, projectUrl, publishableKey } from './inbox/config'
+import { fixtureMode, inboxConfigured, projectUrl, publishableKey } from './inbox/config'
 import { Link, Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
 import { motion, useReducedMotion } from 'motion/react'
 import Lab from './Lab'
@@ -203,10 +203,11 @@ function Start({draft}: {draft:React.RefObject<Draft>}) {
        ].filter(Boolean).join(', ')}.</p>}
        {ready && !kind && <p className="label sketch-helper">Choose a project type before sending.</p>}
        {!inboxConfigured && <p className="label sketch-helper" role="status">Preview mode — the inbox isn’t connected yet. Sending is unavailable; download a copy to keep your brief.</p>}
+       {fixtureMode && <p className="label sketch-helper" role="status">Local fixture — submissions stay in the fixture server’s memory and reset when it stops.</p>}
        <div className="sketch-actions"><button className="pill" type="submit" disabled={!ready || !inboxConfigured || status==='sending'}>{status==='sending'?'Sending…':'Send request ↗'}</button><button type="button" disabled={!ready} onClick={e=>download(buildBrief(e.currentTarget.form!))}>Download a copy ↓</button></div>
-       {status==='success' && <p className="sketch-feedback" role="status">Got it, we'll reply within 48 hours. Request ID: <code>{receipt}</code></p>}
+       {status==='success' && <p className="sketch-feedback" role="status">{fixtureMode ? 'Fixture submission saved locally.' : "Got it, we'll reply within 48 hours."} Request ID: <code>{receipt}</code></p>}
        {status==='error' && <p className="sketch-feedback" role="alert">{error} <a href={`mailto:${studioEmail}`}>{studioEmail}</a> <button type="button" onClick={e=>void submit(e.currentTarget.form!)}>Retry ↗</button></p>}
-       <p className="label">{inboxConfigured ? 'Submitting saves your brief in our private studio inbox. A downloaded copy stays on your device.' : 'Preview mode — nothing is sent. Download a copy to keep your brief.'}</p></form></section>
+       <p className="label">{fixtureMode ? 'Local fixture — not connected to Supabase. Downloading still creates a copy on your device.' : inboxConfigured ? 'Submitting saves your brief in our private studio inbox. A downloaded copy stays on your device.' : 'Preview mode — nothing is sent. Download a copy to keep your brief.'}</p></form></section>
 }
 export default function App(){
   const {pathname,hash,key}=useLocation()
