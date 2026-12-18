@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { fixtureMode, inboxConfigured, projectUrl, publishableKey } from './inbox/config'
 import { Link, Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
 import { motion, useReducedMotion } from 'motion/react'
+import { projects } from './work/projects'
 import Lab from './Lab'
 import TechText from './TechText'
 import Capabilities from './capabilities/Capabilities'
@@ -48,9 +49,9 @@ function Hero() {
     <div className="hero-foot"><p>We design and engineer digital spaces for people who build, create and think differently.</p><div><StartLink/><a className="text-link" href="#work-home" onClick={e=>{e.preventDefault();document.getElementById('work-home')?.focus()}}>Explore our work ↓</a></div></div>
   </section>
 }
-function Work() {
+function WorkPreview() {
   return <section id="work-home" tabIndex={-1} className="section wrap"><IndexLabel n="01">Work index</IndexLabel><h2>Work, <em>not promises.</em></h2>
-    <div className="entry"><span className="label">Publication note</span><p>No client studies are published here yet. Explore the kinds of projects we can discuss with you.</p><Link className="text-link" to="/#capabilities">View capabilities ↗</Link></div></section>
+    <div className="entry"><span className="label">Selected work</span><p>A selection of digital experiences designed and built by our team and collaborators.</p><Link className="text-link" to="/work">Explore the exhibition</Link></div></section>
 }
 function Process() {
   return <section className="section wrap"><IndexLabel n="03">Process</IndexLabel><h2>From first idea to handover.</h2><ol className="process">{[
@@ -64,7 +65,7 @@ function Studio() {
   return <section className="section wrap"><IndexLabel n="04">The studio</IndexLabel><h2>Three people.<br/><em>One studio.</em></h2><p className="studio-copy">We’re a small team designing and building websites together. We start with what people need to do, then shape the words, layout and interactions around that.</p><Link className="text-link lab-link" to="/contact">Get in touch ↗</Link></section>
 }
 function Home() {
-  return <><Hero/><Work/><Capabilities/><Process/><Studio/><section className="section wrap closing"><p className="label">Begin a conversation</p><h2>LET’S MAKE<br/>SOMETHING.</h2><StartLink/> <Link className="closing-contact text-link" to="/contact">Say hello ↗</Link></section></>
+  return <><Hero/><WorkPreview/><Capabilities/><Process/><Studio/><section className="section wrap closing"><p className="label">Begin a conversation</p><h2>LET’S MAKE<br/>SOMETHING.</h2><StartLink/> <Link className="closing-contact text-link" to="/contact">Say hello ↗</Link></section></>
 }
 const studioEmail = 'theofficialorvixa@gmail.com'
 function Contact() {
@@ -88,6 +89,7 @@ function Contact() {
     </div>
   </section>
 }
+const Work = lazy(()=>import('./work/Work'))
 const Inbox = lazy(()=>import('./inbox/Inbox'))
 const projectTypes = ['Website','Web app','Portfolio','Brand identity','UI/UX design','AI / automation','Something else']
 type Draft = Record<string,string>
@@ -96,8 +98,15 @@ function Start({draft}: {draft:React.RefObject<Draft>}) {
   const {hash}=useLocation()
   const initialType=params.get('type')?.toLowerCase()
   const initialKind=params.get('kind')
+  const reference=projects.find(project=>project.id===params.get('work'))
+  // Keep the brief compatible with existing inboxes: service interest is editable design context.
+  const savedNotes=draft.current['Design notes'] || ''
+  const context=reference ? `Service interest: ${reference.interest}` : ''
+  const userNotes=savedNotes.split('\n').filter(line=>!projects.some(project=>line===`Service interest: ${project.interest}`)).join('\n').trimStart()
+  const notes=context ? [context,userNotes].filter(Boolean).join('\n') : savedNotes
+  const workType=reference && (reference.id==='portfolio'?'Portfolio':reference.category==='Websites'?'Website':reference.category==='Digital products'?'Web app':'Something else')
   const selectedType=initialType==='portfolio'||initialKind==='portfolio'?'Portfolio':initialKind==='business'?'Website':initialKind==='other'?'Something else':''
-  const [kind,setKind]=useState(draft.current['Project type'] || selectedType)
+  const [kind,setKind]=useState(draft.current['Project type'] || workType || selectedType)
   const [idea,setIdea]=useState(draft.current.Idea || '')
   const [name,setName]=useState(draft.current['Your name'] || '')
   const [email,setEmail]=useState(draft.current['Reply email'] || '')
@@ -171,6 +180,7 @@ function Start({draft}: {draft:React.RefObject<Draft>}) {
     }
   }
   return <section className="section wrap"><IndexLabel n="↗">Project sketch</IndexLabel><h1>Start a project.</h1><p>Tell us what you have in mind. Send your brief here or download a copy to keep.</p>
+    {reference && <p className="label">Service interest / {reference.interest}</p>}
     <form id="project-form" className="sketch-form" onChange={e=>{
       setStatus('idle')
       const data=new FormData(e.currentTarget)
@@ -195,7 +205,7 @@ function Start({draft}: {draft:React.RefObject<Draft>}) {
           {['Minimal & quiet','Editorial','Playful & colorful','Technical & experimental','Custom'].map(style=><option key={style}>{style}</option>)}
         </select></label>
         <label>Reference website<input name="Reference website" defaultValue={draft.current['Reference website'] || ''} type="url" pattern="https?://.+" title="Enter a full http:// or https:// website address" placeholder="https://example.com" maxLength={2048}/></label>
-         <label>What look or interaction do you have in mind?<textarea className="design-notes" name="Design notes" defaultValue={draft.current['Design notes'] || ''} rows={3} maxLength={2000} placeholder="For example: I like the large type on the reference site, but I’d prefer softer colors and less motion."/></label>
+         <label>What look or interaction do you have in mind?<textarea className="design-notes" name="Design notes" defaultValue={notes.length<=2000 ? notes : savedNotes} rows={3} maxLength={2000} placeholder="For example: I like the large type on the reference site, but I’d prefer softer colors and less motion."/></label>
        </fieldset>
        <input className="sketch-honeypot" type="text" name="botcheck" tabIndex={-1} autoComplete="off" aria-hidden="true"/>
        {!ready && <p className="label sketch-helper" aria-live="polite">To continue, add {[
@@ -224,7 +234,7 @@ export default function App(){
     document.title=`${pathname==='/'?'Independent digital studio':pathname.slice(1).replace(/^./,s=>s.toUpperCase())} — ORVIXA.`
   },[pathname,hash])
   return <><a className="skip" href="#main" onClick={e=>{e.preventDefault();document.getElementById('main')?.focus()}}>Skip to content</a><Header/><main id="main" tabIndex={-1}><Routes>
-    <Route index element={<Home/>}/><Route path="work" element={<Work/>}/>{["labs/*","skills/*","capabilities"].map(path=><Route key={path} path={path} element={<Navigate replace to="/#capabilities"/>}/>)}<Route path="studio" element={<Studio/>}/><Route path="start" element={<Start draft={draft}/>}/>
+    <Route index element={<Home/>}/><Route path="work" element={<Suspense fallback={<p className="section wrap">Opening exhibition…</p>}><Work/></Suspense>}/>{["labs/*","skills/*","capabilities"].map(path=><Route key={path} path={path} element={<Navigate replace to="/#capabilities"/>}/>)}<Route path="studio" element={<Studio/>}/><Route path="start" element={<Start draft={draft}/>}/>
     <Route path="contact" element={<Contact/>}/>
     <Route path="admin" element={<Suspense fallback={<p className="section wrap">Opening inbox…</p>}><Inbox/></Suspense>}/>
     <Route path="privacy" element={<section className="section wrap"><h1>Privacy.</h1><p>Your draft stays in page memory until you reload or close the page. Sending saves your name, email and brief in our private studio inbox on Supabase so the team can reply. Downloading creates a file on your device without submitting it. Visitors don’t need an account.</p></section>}/>
